@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "serve project on localhost:8000",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\.vscode\\serve.ps1"
+      ],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "local-server",
+        "pattern": {
+          "regexp": "^(.*)$",
+          "message": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^Starting local server at http://localhost:8000/$",
+          "endsPattern": "^Local server ready at http://localhost:8000/$"
+        }
+      }
+    }
+  ]
+}

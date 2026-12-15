@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Jalankan aplikasi",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:8000/src/",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "serve project on localhost:8000"
+    }
+  ]
+}
