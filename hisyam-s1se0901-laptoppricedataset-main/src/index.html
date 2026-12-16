@@ -111,7 +111,6 @@
   <header>
     <div class="wrap">
       <h1>Analisis Algoritma Kapasitas RAM</h1>
-      <p>Membandingkan pencarian jumlah laptop berdasarkan RAM menggunakan algoritma iteratif dan rekursif</p>
     </div>
   </header>
 
@@ -121,6 +120,9 @@
       <div class="controls">
         <label for="ram-select">Kapasitas RAM
           <select id="ram-select" disabled><option>Memuat data...</option></select>
+        </label>
+        <label for="input-size">Ukuran input (baris)
+          <input id="input-size" type="number" min="1" step="1" value="1303" disabled>
         </label>
         <label for="rounds">Minimal pengulangan per pengukuran
           <input id="rounds" type="number" min="5" max="500" step="5" value="50">
@@ -173,6 +175,7 @@
 
   <script>
     const ramSelect = document.getElementById("ram-select");
+    const inputSizeInput = document.getElementById("input-size");
     const roundsInput = document.getElementById("rounds");
     const analyzeButton = document.getElementById("analyze");
     const statusText = document.getElementById("status");
@@ -335,6 +338,15 @@
 
     function runAnalysis() {
       const target = ramSelect.value;
+      const parsedInputSize = Number.parseInt(inputSizeInput.value, 10);
+      if (!Number.isFinite(parsedInputSize) || parsedInputSize < 1) {
+        statusText.className = "status error";
+        statusText.textContent = "Ukuran input harus berupa angka minimal 1 baris.";
+        return;
+      }
+
+      const inputSize = Math.min(ramValues.length, parsedInputSize);
+      inputSizeInput.value = String(inputSize);
       const parsedRounds = Number.parseInt(roundsInput.value, 10);
       const rounds = Number.isFinite(parsedRounds) ? Math.min(500, Math.max(5, parsedRounds)) : 50;
       roundsInput.value = String(rounds);
@@ -344,7 +356,8 @@
 
       requestAnimationFrame(() => {
         const sizes = [...new Set([0.1, 0.25, 0.5, 0.75, 1].map(fraction =>
-          Math.max(1, Math.ceil(ramValues.length * fraction))))];
+          Math.max(1, Math.min(inputSize, Math.ceil(inputSize * fraction)))))]
+          .sort((a, b) => a - b);
         const points = sizes.map(size => {
           const values = ramValues.slice(0, size);
           return {
@@ -386,6 +399,9 @@
         ramSelect.innerHTML = options.map(value => `<option value="${value}">${value}</option>`).join("");
         if (options.includes("8GB")) ramSelect.value = "8GB";
         ramSelect.disabled = false;
+        inputSizeInput.max = String(ramValues.length);
+        inputSizeInput.value = String(ramValues.length);
+        inputSizeInput.disabled = false;
         analyzeButton.disabled = false;
         document.getElementById("row-count").textContent = ramValues.length.toLocaleString("id-ID");
         runAnalysis();
