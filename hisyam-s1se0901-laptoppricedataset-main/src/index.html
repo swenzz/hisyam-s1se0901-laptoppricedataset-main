@@ -1,424 +1,436 @@
+
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Analisis Algoritma RAM Laptop</title>
-  <style>
-    :root {
-      color-scheme: light;
-      font-family: Inter, "Segoe UI", Arial, sans-serif;
-      color: #172033;
-      background: #f3f6fb;
-    }
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analisis Algoritma RAM Laptop</title>
 
-    * { box-sizing: border-box; }
-
-    body { margin: 0; }
-
-    header {
-      padding: 38px 24px;
-      color: #fff;
-      background: linear-gradient(120deg, #173b74, #2878b9);
-    }
-
-    header, main { width: 100%; }
-    .wrap { max-width: 1080px; margin: 0 auto; }
-    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 4vw, 2.5rem); }
-    header p { margin: 0; color: #dcecff; line-height: 1.6; }
-    main { max-width: 1080px; margin: 24px auto 48px; padding: 0 18px; }
-
-    .card {
-      margin-bottom: 18px;
-      padding: 22px;
-      border: 1px solid #e1e8f0;
-      border-radius: 14px;
-      background: #fff;
-      box-shadow: 0 5px 18px #1832520a;
-    }
-
-    h2 { margin: 0 0 14px; font-size: 1.18rem; }
-    h3 { margin: 0 0 8px; font-size: 1rem; }
-    .muted, .hint { color: #5d6b80; }
-    .hint { margin: 8px 0 0; font-size: .9rem; }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
-      gap: 14px;
-    }
-
-    label { display: grid; gap: 6px; color: #45536a; font-size: .9rem; }
-    select, input, button {
-      min-height: 42px;
-      padding: 9px 12px;
-      border: 1px solid #cbd6e3;
-      border-radius: 8px;
-      background: #fff;
-      color: #172033;
-      font: inherit;
-    }
-
-    select, input { min-width: 160px; }
-    input { width: 130px; }
-    button {
-      border-color: #1d5e9f;
-      background: #1d5e9f;
-      color: #fff;
-      font-weight: 650;
-      cursor: pointer;
-    }
-
-    button:hover { background: #174b80; }
-    button:disabled { cursor: wait; opacity: .65; }
-    .status { margin: 12px 0 0; min-height: 1.25em; }
-    .status.error { color: #b42318; }
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    .stat { padding: 14px; border-radius: 10px; background: #f2f7fc; }
-    .stat span { display: block; color: #5d6b80; font-size: .85rem; }
-    .stat strong { display: block; margin-top: 5px; font-size: 1.35rem; }
-    .algorithm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-    .algorithm { padding: 16px; border: 1px solid #e4eaf1; border-radius: 10px; }
-    .complexity { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #f2f7fc; line-height: 1.55; }
-    code { padding: 2px 5px; border-radius: 4px; background: #edf2f7; }
-    canvas { display: block; width: 100%; height: 330px; }
-    .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 8px; color: #45536a; font-size: .9rem; }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .swatch { width: 12px; height: 12px; border-radius: 50%; }
-    .iterative-color { background: #1976d2; }
-    .recursive-color { background: #e47928; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 11px 12px; border-bottom: 1px solid #e7edf3; white-space: nowrap; }
-    th { color: #45536a; font-size: .88rem; }
-    td { font-variant-numeric: tabular-nums; }
-    .analysis { line-height: 1.65; }
-    @media (max-width: 600px) {
-      header { padding: 30px 18px; }
-      .card { padding: 17px; }
-      canvas { height: 280px; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="wrap">
-      <h1>Analisis Algoritma Kapasitas RAM</h1>
-    </div>
-  </header>
-
-  <main>
-    <section class="card">
-      <h2>Dataset dan pengaturan analisis</h2>
-      <div class="controls">
-        <label for="ram-select">Kapasitas RAM
-          <select id="ram-select" disabled><option>Memuat data...</option></select>
-        </label>
-        <label for="input-size">Ukuran input (baris)
-          <input id="input-size" type="number" min="1" step="1" value="1303" disabled>
-        </label>
-        <label for="rounds">Minimal pengulangan per pengukuran
-          <input id="rounds" type="number" min="5" max="500" step="5" value="50">
-        </label>
-        <button id="analyze" type="button" disabled>Jalankan analisis</button>
-      </div>
-      <p id="status" class="status muted" role="status">Memuat src/data/laptop_price.csv...</p>
-      <div class="summary">
-        <div class="stat"><span>Jumlah data CSV</span><strong id="row-count">—</strong></div>
-        <div class="stat"><span>RAM yang dipilih</span><strong id="selected-ram">—</strong></div>
-        <div class="stat"><span>Jumlah laptop dengan RAM tersebut</span><strong id="match-count">—</strong></div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Algoritma dan kompleksitas</h2>
-      <div class="algorithm-grid">
-        <article class="algorithm">
-          <h3>Iteratif — pemindaian berulang</h3>
-          <div class="muted">Memeriksa setiap baris satu per satu dan menambah penghitung jika nilai <code>Ram</code> cocok.</div>
-          <p class="complexity"><strong>Waktu:</strong> O(n) — satu pemeriksaan untuk setiap baris.<br><strong>Ruang tambahan:</strong> O(1).</p>
-        </article>
-        <article class="algorithm">
-          <h3>Rekursif — pemindaian dengan pemanggilan diri</h3>
-          <div class="muted">Memeriksa satu baris, lalu memanggil fungsi kembali untuk baris berikutnya hingga semua data diperiksa.</div>
-          <p class="complexity"><strong>Waktu:</strong> O(n) — setiap baris diperiksa satu kali.<br><strong>Ruang tambahan:</strong> O(n) — tumpukan pemanggilan rekursif.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Grafik waktu eksekusi</h2>
-      <div class="chart-legend">
-        <span class="legend-item"><span class="swatch iterative-color"></span>Iteratif</span>
-        <span class="legend-item"><span class="swatch recursive-color"></span>Rekursif</span>
-      </div>
-      <canvas id="chart" role="img" aria-label="Grafik perbandingan waktu eksekusi terhadap ukuran input"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>Hasil pengukuran</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Baris diperiksa (n)</th><th>Kecocokan RAM</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th></tr></thead>
-          <tbody id="results"><tr><td colspan="4" class="muted">Jalankan analisis untuk melihat hasil.</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const ramSelect = document.getElementById("ram-select");
-    const inputSizeInput = document.getElementById("input-size");
-    const roundsInput = document.getElementById("rounds");
-    const analyzeButton = document.getElementById("analyze");
-    const statusText = document.getElementById("status");
-    const resultsBody = document.getElementById("results");
-    const chart = document.getElementById("chart");
-    let ramValues = [];
-    let lastPoints = [];
-
-    function parseCsv(text) {
-      const rows = [];
-      let row = [];
-      let field = "";
-      let quoted = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const char = text[i];
-        if (quoted) {
-          if (char === '"' && text[i + 1] === '"') {
-            field += '"';
-            i++;
-          } else if (char === '"') {
-            quoted = false;
-          } else {
-            field += char;
-          }
-        } else if (char === '"' && field.length === 0) {
-          quoted = true;
-        } else if (char === ",") {
-          row.push(field);
-          field = "";
-        } else if (char === "\n" || char === "\r") {
-          if (char === "\r" && text[i + 1] === "\n") i++;
-          row.push(field);
-          if (row.some(value => value.length > 0)) rows.push(row);
-          row = [];
-          field = "";
-        } else {
-          field += char;
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            color: #172033;
+            background: #f3f6fb;
         }
-      }
 
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        if (row.some(value => value.length > 0)) rows.push(row);
-      }
-      return rows;
-    }
+        * {
+            box-sizing: border-box;
+        }
 
-    function countIterative(values, target, length) {
-      let matches = 0;
-      for (let i = 0; i < length; i++) {
-        if (values[i] === target) matches++;
-      }
-      return matches;
-    }
+        body {
+            margin: 0;
+        }
 
-    function countRecursive(values, target, length, index = 0) {
-      if (index >= length) return 0;
-      return (values[index] === target ? 1 : 0) + countRecursive(values, target, length, index + 1);
-    }
+        header {
+            padding: 38px 24px;
+            color: #fff;
+            background: linear-gradient(120deg, #173b74, #2878b9);
+        }
 
-    function median(values) {
-      const sorted = values.slice().sort((a, b) => a - b);
-      return sorted[Math.floor(sorted.length / 2)];
-    }
+        header, main {
+            width: 100%;
+        }
 
-    function measure(fn, values, target, rounds) {
-      for (let i = 0; i < 3; i++) fn(values, target, values.length);
-      const samples = [];
-      for (let sample = 0; sample < 3; sample++) {
-        let sampleRounds = rounds;
-        let elapsed = 0;
-        do {
-          const start = performance.now();
-          for (let i = 0; i < sampleRounds; i++) fn(values, target, values.length);
-          elapsed = performance.now() - start;
-          if (elapsed < 8) sampleRounds = Math.min(50000, sampleRounds * 2);
-        } while (elapsed < 8 && sampleRounds < 50000);
-        samples.push(elapsed / sampleRounds);
-      }
-      return median(samples);
-    }
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
 
-    function formatTime(value) {
-      return value < 0.01 ? value.toFixed(4) : value.toFixed(3);
-    }
+        h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.7rem, 4vw, 2.5rem);
+        }
 
-    function drawChart(points) {
-      const rect = chart.getBoundingClientRect();
-      const ratio = window.devicePixelRatio || 1;
-      chart.width = Math.max(1, Math.round(rect.width * ratio));
-      chart.height = Math.max(1, Math.round(rect.height * ratio));
-      const ctx = chart.getContext("2d");
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        main {
+            max-width: 1080px;
+            margin: 24px auto 48px;
+            padding: 0 18px;
+        }
 
-      const width = rect.width;
-      const height = rect.height;
-      const left = 58;
-      const right = 18;
-      const top = 18;
-      const bottom = 44;
-      const plotWidth = width - left - right;
-      const plotHeight = height - top - bottom;
-      const maxTime = Math.max(0.01, ...points.flatMap(point => [point.iterative, point.recursive])) * 1.15;
+        .card {
+            margin-bottom: 18px;
+            padding: 22px;
+            border: 1px solid #e1e8f0;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 5px 18px #1832520a;
+        }
 
-      ctx.clearRect(0, 0, width, height);
-      ctx.font = "12px Segoe UI, Arial, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-      for (let i = 0; i <= 4; i++) {
-        const y = top + plotHeight * i / 4;
-        const value = maxTime * (4 - i) / 4;
-        ctx.strokeStyle = "#e7edf3";
-        ctx.beginPath();
-        ctx.moveTo(left, y);
-        ctx.lineTo(width - right, y);
-        ctx.stroke();
-        ctx.fillStyle = "#68778c";
-        ctx.fillText(value < 0.1 ? value.toFixed(3) : value.toFixed(2), left - 8, y);
-      }
+        h2 {
+            margin: 0 0 14px;
+            font-size: 1.18rem;
+        }
 
-      ctx.save();
-      ctx.translate(14, top + plotHeight / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#45536a";
-      ctx.fillText("Waktu (ms per eksekusi)", 0, 0);
-      ctx.restore();
+        h3 {
+            margin: 0 0 8px;
+            font-size: 1rem;
+        }
 
-      const x = index => points.length === 1
-        ? left + plotWidth / 2
-        : left + plotWidth * index / (points.length - 1);
-      const y = value => top + plotHeight * (1 - value / maxTime);
-      const drawLine = (key, color) => {
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        points.forEach((point, index) => {
-          if (index === 0) ctx.moveTo(x(index), y(point[key]));
-          else ctx.lineTo(x(index), y(point[key]));
-        });
-        ctx.stroke();
-        points.forEach((point, index) => {
-          ctx.beginPath();
-          ctx.arc(x(index), y(point[key]), 4, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      };
+        .muted, .hint {
+            color: #5d6b80;
+        }
 
-      drawLine("iterative", "#1976d2");
-      drawLine("recursive", "#e47928");
-      ctx.fillStyle = "#68778c";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      points.forEach((point, index) => ctx.fillText(point.size.toLocaleString("id-ID"), x(index), top + plotHeight + 10));
-      ctx.fillStyle = "#45536a";
-      ctx.fillText("Jumlah baris diperiksa (n)", left + plotWidth / 2, height - 15);
-    }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 14px;
+        }
 
-    function runAnalysis() {
-      const target = ramSelect.value;
-      const parsedInputSize = Number.parseInt(inputSizeInput.value, 10);
-      if (!Number.isFinite(parsedInputSize) || parsedInputSize < 1) {
-        statusText.className = "status error";
-        statusText.textContent = "Ukuran input harus berupa angka minimal 1 baris.";
-        return;
-      }
+        label {
+            display: grid;
+            gap: 6px;
+            color: #45536a;
+            font-size: .9rem;
+        }
 
-      const inputSize = Math.min(ramValues.length, parsedInputSize);
-      inputSizeInput.value = String(inputSize);
-      const parsedRounds = Number.parseInt(roundsInput.value, 10);
-      const rounds = Number.isFinite(parsedRounds) ? Math.min(500, Math.max(5, parsedRounds)) : 50;
-      roundsInput.value = String(rounds);
-      analyzeButton.disabled = true;
-      statusText.className = "status muted";
-      statusText.textContent = "Mengukur waktu eksekusi...";
+        select, input, button {
+            min-height: 42px;
+            padding: 9px 12px;
+            border: 1px solid #cbd6e3;
+            border-radius: 8px;
+            background: #fff;
+            color: #172033;
+            font: inherit;
+        }
 
-      requestAnimationFrame(() => {
-        const sizes = [...new Set([0.1, 0.25, 0.5, 0.75, 1].map(fraction =>
-          Math.max(1, Math.min(inputSize, Math.ceil(inputSize * fraction)))))]
-          .sort((a, b) => a - b);
-        const points = sizes.map(size => {
-          const values = ramValues.slice(0, size);
-          return {
-            size,
-            matches: countIterative(values, target, values.length),
-            iterative: measure(countIterative, values, target, rounds),
-            recursive: measure(countRecursive, values, target, rounds)
-          };
-        });
+        select, input {
+            min-width: 160px;
+        }
 
-        lastPoints = points;
-        resultsBody.innerHTML = points.map(point =>
-          `<tr><td>${point.size.toLocaleString("id-ID")}</td><td>${point.matches.toLocaleString("id-ID")}</td><td>${formatTime(point.iterative)}</td><td>${formatTime(point.recursive)}</td></tr>`
-        ).join("");
-        document.getElementById("selected-ram").textContent = target;
-        document.getElementById("match-count").textContent =
-          countIterative(ramValues, target, ramValues.length).toLocaleString("id-ID");
-        drawChart(points);
-        statusText.textContent = `Analisis selesai untuk ${points.length} ukuran input. Setiap titik adalah median dari tiga pengukuran.`;
-        analyzeButton.disabled = false;
-      });
-    }
+        input {
+            width: 130px;
+        }
 
-    async function loadDataset() {
-      try {
-        const response = await fetch("data/laptop_price.csv");
-        if (!response.ok) throw new Error(`CSV tidak dapat dimuat (HTTP ${response.status}).`);
-        const rows = parseCsv(await response.text());
-        const ramIndex = rows[0].indexOf("Ram");
-        if (ramIndex === -1) throw new Error("Kolom Ram tidak ditemukan pada CSV.");
-        ramValues = rows.slice(1).map(row => row[ramIndex]).filter(Boolean);
-        if (ramValues.length === 0) throw new Error("CSV tidak memiliki baris data RAM.");
+        button {
+            border-color: #1d5e9f;
+            background: #1d5e9f;
+            color: #fff;
+            font-weight: 650;
+            cursor: pointer;
+        }
 
-        const options = [...new Set(ramValues)].sort((a, b) => {
-          const numberA = Number.parseFloat(a);
-          const numberB = Number.parseFloat(b);
-          return numberA - numberB || a.localeCompare(b);
-        });
-        ramSelect.innerHTML = options.map(value => `<option value="${value}">${value}</option>`).join("");
-        if (options.includes("8GB")) ramSelect.value = "8GB";
-        ramSelect.disabled = false;
-        inputSizeInput.max = String(ramValues.length);
-        inputSizeInput.value = String(ramValues.length);
-        inputSizeInput.disabled = false;
-        analyzeButton.disabled = false;
-        document.getElementById("row-count").textContent = ramValues.length.toLocaleString("id-ID");
-        runAnalysis();
-      } catch (error) {
-        statusText.className = "status error";
-        statusText.textContent = `${error.message} Jalankan halaman melalui server localhost, bukan dengan membuka file langsung.`;
-      }
-    }
+        button:hover {
+            background: #174b80;
+        }
 
-    analyzeButton.addEventListener("click", runAnalysis);
-    ramSelect.addEventListener("change", runAnalysis);
-    window.addEventListener("resize", () => {
-      if (lastPoints.length > 0) drawChart(lastPoints);
-    });
+        button:disabled {
+            cursor: wait;
+            opacity: .65;
+        }
 
-    loadDataset();
-  </script>
-  <script type="module" src="../js/main.js"></script>
+        .status {
+            margin: 12px 0 0;
+            min-height: 1.25em;
+        }
+
+        .status.error {
+            color: #b42318;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .stat {
+            padding: 14px;
+            border-radius: 10px;
+            background: #f2f7fc;
+        }
+
+        .stat span {
+            display: block;
+            color: #5d6b80;
+            font-size: .85rem;
+        }
+
+        .stat strong {
+            display: block;
+            margin-top: 5px;
+            font-size: 1.35rem;
+        }
+
+        .algorithm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+        }
+
+        .algorithm {
+            padding: 16px;
+            border: 1px solid #e4eaf1;
+            border-radius: 10px;
+        }
+
+        .complexity {
+            margin: 12px 0 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #f2f7fc;
+            line-height: 1.55;
+        }
+
+        code {
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: #edf2f7;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 330px;
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 0 0 8px;
+            color: #45536a;
+            font-size: .9rem;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .selection-color {
+            background: #1976d2;
+        }
+
+        .quick-color {
+            background: #e47928;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 11px 12px;
+            border-bottom: 1px solid #e7edf3;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #45536a;
+            font-size: .88rem;
+        }
+
+        td {
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 30px 18px;
+            }
+
+            .card {
+                padding: 17px;
+            }
+
+            canvas {
+                height: 280px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="wrap">
+            <h1>Analisis Algoritma Kapasitas RAM</h1>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Pengaturan dataset -->
+        <section class="card">
+            <h2>Dataset dan pengaturan analisis</h2>
+
+            <div class="controls">
+
+                <label for="ram-select">
+                    Kapasitas RAM
+                    <select id="ram-select" disabled>
+                        <option>Memuat data...</option>
+                    </select>
+                </label>
+
+                <label for="input-size">
+                    Ukuran input (baris)
+                    <input
+                        id="input-size"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value="1303"
+                        disabled
+                    >
+                </label>
+
+                <label for="rounds">
+                    Pengulangan per pengukuran
+                    <input
+                        id="rounds"
+                        type="number"
+                        min="1"
+                        max="10"
+                        step="1"
+                        value="3"
+                    >
+                </label>
+
+                <button id="analyze" type="button" disabled>
+                    Jalankan analisis
+                </button>
+
+            </div>
+
+            <p id="status" class="status muted" role="status">
+                Memuat dataset CSV...
+            </p>
+
+            <div class="summary">
+
+                <div class="stat">
+                    <span>Jumlah data CSV</span>
+                    <strong id="row-count">—</strong>
+                </div>
+
+                <div class="stat">
+                    <span>RAM yang dipilih</span>
+                    <strong id="selected-ram">—</strong>
+                </div>
+
+                <div class="stat">
+                    <span>Jumlah laptop dengan RAM tersebut</span>
+                    <strong id="match-count">—</strong>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Informasi algoritma -->
+        <section class="card">
+            <h2>Algoritma dan kompleksitas</h2>
+
+            <div class="algorithm-grid">
+
+                <article class="algorithm">
+                    <h3>Selection Sort — Iteratif</h3>
+
+                    <div class="muted">
+                        Memeriksa elemen yang belum terurut untuk mencari
+                        nilai RAM terkecil, kemudian menukarnya ke posisi
+                        yang sesuai.
+                    </div>
+
+                    <p class="complexity">
+                        <strong>Waktu terbaik:</strong> O(n²)<br>
+                        <strong>Waktu rata-rata:</strong> O(n²)<br>
+                        <strong>Waktu terburuk:</strong> O(n²)<br>
+                        <strong>Ruang tambahan:</strong> O(1).
+                    </p>
+                </article>
+
+                <article class="algorithm">
+                    <h3>Quick Sort — Rekursif</h3>
+
+                    <div class="muted">
+                        Memilih pivot, membagi data menjadi bagian yang
+                        lebih kecil dan lebih besar, lalu mengurutkan
+                        setiap bagian secara rekursif.
+                    </div>
+
+                    <p class="complexity">
+                        <strong>Waktu terbaik:</strong> O(n log n)<br>
+                        <strong>Waktu rata-rata:</strong> O(n log n)<br>
+                        <strong>Waktu terburuk:</strong> O(n²)<br>
+                        <strong>Ruang tambahan:</strong> O(log n) rata-rata.
+                    </p>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Grafik -->
+        <section class="card">
+            <h2>Grafik waktu eksekusi</h2>
+
+            <div class="chart-legend">
+
+                <span class="legend-item">
+                    <span class="swatch selection-color"></span>
+                    Selection Sort
+                </span>
+
+                <span class="legend-item">
+                    <span class="swatch quick-color"></span>
+                    Quick Sort
+                </span>
+
+            </div>
+
+            <canvas
+                id="chart"
+                role="img"
+                aria-label="Grafik perbandingan waktu Selection Sort dan Quick Sort"
+            ></canvas>
+        </section>
+
+        <!-- Tabel hasil -->
+        <section class="card">
+            <h2>Hasil pengukuran</h2>
+
+            <div class="table-wrap">
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Jumlah data (n)</th>
+                            <th>Selection Sort implementasi secara iteratif (ms)</th>
+                            <th>Quick Sort implementasi secara rekursif (ms)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="results">
+                        <tr>
+                            <td colspan="3" class="muted">
+                                Jalankan analisis untuk melihat hasil.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module" src="../js/main.js"></script>
+
 </body>
 </html>
